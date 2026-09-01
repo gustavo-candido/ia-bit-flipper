@@ -371,12 +371,36 @@ vector<string> reconstructPath(
     return path;
 }
 
-int bfs(string initialSequence, string targetSequence)
+struct SearchMetrics
+{
+    bool isSolutionFound;
+    int solutionCost;
+    int numberOfStatesExplored;
+    vector<string> solutionPath;
+
+    void print() const
+    {
+        cout << "Solution Found: " << (isSolutionFound ? "Yes" : "No") << endl;
+        cout << "Solution Cost: " << solutionCost << endl;
+        cout << "Number of States Explored: " << numberOfStatesExplored << endl;
+        cout << "Solution Path: " << endl;
+        for (const auto &step : solutionPath)
+        {
+            cout << step << endl;
+        }
+    }
+};
+
+SearchMetrics bfs(string initialSequence, string targetSequence)
 {
     if (initialSequence.size() != targetSequence.size())
     {
         cerr << "Error: Initial and target sequences must be of the same length." << endl;
-        return -1;
+        return SearchMetrics{
+            .isSolutionFound = false,
+            .solutionCost = -1,
+            .numberOfStatesExplored = 0,
+            .solutionPath = {}};
     }
 
     Bitset initialBitset(initialSequence);
@@ -399,11 +423,11 @@ int bfs(string initialSequence, string targetSequence)
         if (currentBitset == targetBitset)
         {
             vector<string> path = reconstructPath(visited, initialSequence, targetSequence);
-            for (const auto &step : path)
-            {
-                cout << step << endl;
-            }
-            return stepsCount;
+            return SearchMetrics{
+                .isSolutionFound = true,
+                .solutionCost = stepsCount,
+                .numberOfStatesExplored = (int)visited.size(),
+                .solutionPath = path};
         }
 
         for (int i = 0; i < currentBitset.bits.size(); ++i)
@@ -424,11 +448,121 @@ int bfs(string initialSequence, string targetSequence)
         }
     }
 
-    return -1;
+    return SearchMetrics{
+        .isSolutionFound = false,
+        .solutionCost = -1,
+        .numberOfStatesExplored = (int)visited.size(),
+        .solutionPath = {}};
+}
+
+bool isCloserToTarget(const Bitset &candidateA, const Bitset &candidateB, const Bitset &target)
+{
+    int distanceA = 0;
+    int distanceB = 0;
+
+    for (int i = 0; i < candidateA.bits.size(); ++i)
+    {
+        if (candidateA.bits[i] != target.bits[i])
+        {
+            distanceA++;
+        }
+        if (candidateB.bits[i] != target.bits[i])
+        {
+            distanceB++;
+        }
+    }
+
+    return distanceA >= distanceB;
+}
+
+SearchMetrics aStar(string initialSequence, string targetSequence)
+{
+    if (initialSequence.size() != targetSequence.size())
+    {
+        cerr << "Error: Initial and target sequences must be of the same length." << endl;
+        return SearchMetrics{
+            .isSolutionFound = false,
+            .solutionCost = -1,
+            .numberOfStatesExplored = 0,
+            .solutionPath = {}};
+    }
+
+    Bitset initialBitset(initialSequence);
+    Bitset targetBitset(targetSequence);
+    unordered_map<Bitset, Bitset> parent;
+    struct State
+    {
+        Bitset bitset;
+        int stepsCount;
+    };
+    unordered_map<Bitset, int> minSteps;
+
+    auto cmp = [&](const State &a, const State &b)
+    {
+        return isCloserToTarget(a.bitset, b.bitset, targetBitset);
+    };
+
+    priority_queue<State, vector<State>, decltype(cmp)> pq(cmp);
+
+    pq.push({initialBitset, 0});
+
+    while (pq.size() > 0)
+    {
+        auto [currentBitset, stepsCount] = pq.top();
+        pq.pop();
+
+        if (currentBitset == targetBitset)
+        {
+            vector<string> path = reconstructPath(parent, initialSequence, targetSequence);
+            return SearchMetrics{
+                .isSolutionFound = true,
+                .solutionCost = stepsCount,
+                .numberOfStatesExplored = (int)minSteps.size(),
+                .solutionPath = path};
+        }
+
+        if (minSteps.count(currentBitset) > 0 && minSteps[currentBitset] < stepsCount)
+        {
+            continue;
+        }
+
+        for (int i = 0; i < currentBitset.bits.size(); ++i)
+        {
+            for (int j = i + 1; j <= currentBitset.bits.size(); ++j)
+            {
+                Bitset newBitset = currentBitset;
+                newBitset.flipRangeClamp(i, j);
+
+                if (minSteps.count(newBitset) > 0 && minSteps[newBitset] <= stepsCount + 1)
+                {
+                    continue;
+                }
+
+                parent[newBitset] = currentBitset;
+                minSteps[newBitset] = stepsCount + 1;
+                pq.push({newBitset, stepsCount + 1});
+            }
+        }
+    }
+
+    return SearchMetrics{
+        .isSolutionFound = false,
+        .solutionCost = -1,
+        .numberOfStatesExplored = (int)minSteps.size(),
+        .solutionPath = {}};
 }
 
 int main()
 {
-    //   BitsetTest::runTests();
-    cout << bfs("01101", "00000") << endl;
+    BitsetTest::runTests();
+
+    SearchMetrics bfsMetrics = bfs("01101", "00000");
+    cout << "BFS Metrics:" << endl;
+    bfsMetrics.print();
+
+    cout << endl;
+
+    SearchMetrics aStarMetrics = aStar("01101", "00000");
+    cout << "A* Metrics:" << endl;
+    aStarMetrics.print();
 }
