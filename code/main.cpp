@@ -42,12 +42,28 @@ struct Bitset
     }
 
     /**
+     * @brief Check if an index is within the boundaries of the bitset.
+     *
+     * @param index The index to check.
+     */
+    bool isOnBitsetBoundaries(int index)
+    {
+        return (index > 0 && index < bits.size());
+    }
+
+    /**
      * @brief Set a bit at a specific index to true.
      *
      * @param index The index of the bit to set.
      */
     void set(int index)
     {
+        if (!isOnBitsetBoundaries(index))
+        {
+            throw out_of_range(format("Bitset::Error::set: Index {} out of bounds", index));
+            return;
+        }
+
         bits[index] = true;
     }
 
@@ -59,6 +75,27 @@ struct Bitset
      */
     void set(int begin, int end)
     {
+        try
+        {
+            if (end < begin)
+            {
+                throw invalid_argument(format("Bitset::Error::set(begin,end): End index ({}) cannot be less than begin index ({})", end, begin));
+            }
+
+            if (!isOnBitsetBoundaries(begin) || !isOnBitsetBoundaries(end - 1))
+            {
+                throw out_of_range(format("Bitset::Error::set:(begin,end): Range indices out of bounds (begin: {}, end: {})", begin, end));
+            }
+        }
+        catch (const out_of_range &e)
+        {
+            cerr << e.what() << endl;
+        }
+        catch (const invalid_argument &e)
+        {
+            cerr << e.what() << endl;
+        }
+
         for (int i = begin; i < end; ++i)
         {
             bits[i] = true;
@@ -72,7 +109,17 @@ struct Bitset
      */
     void reset(int index)
     {
-        bits[index] = false;
+        try
+        {
+            if (isOnBitsetBoundaries(index))
+            {
+                bits[index] = false;
+            }
+        }
+        catch (const out_of_range &e)
+        {
+            cerr << e.what() << endl;
+        }
     }
 
     /**
@@ -83,17 +130,44 @@ struct Bitset
      */
     void reset(int begin, int end)
     {
-        for (int i = begin; i < end; ++i)
+        try
         {
-            bits[i] = false;
+            if (end < begin)
+            {
+                throw invalid_argument("End index cannot be less than begin index");
+            }
+
+            if (isOnBitsetBoundaries(begin) || isOnBitsetBoundaries(end - 1))
+            {
+                throw out_of_range("Index out of bounds");
+            }
+
+            for (int i = begin; i < end; ++i)
+            {
+                bits[i] = false;
+            }
+        }
+        catch (const out_of_range &e)
+        {
+            cerr << e.what() << endl;
+        }
+        catch (const invalid_argument &e)
+        {
+            cerr << e.what() << endl;
         }
     }
-}; 
+};
 
 int main()
 {
     Bitset b1("1101");
-    int n;
-    cin >> n;
-    cout << b1.bits.size() << "\n";
+
+    try
+    {
+        b1.set(-1); // This will throw an exception
+    }
+    catch (const out_of_range &e)
+    {
+        cerr << e.what() << endl; // Handle the exception
+    }
 }
