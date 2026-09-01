@@ -12,6 +12,8 @@ public:
      */
     vector<bool> bits;
 
+    Bitset() = default;
+
     /**
      * @brief Construct a Bitset with a specified size.
      *
@@ -210,7 +212,50 @@ public:
             bits[i] = !bits[i];
         }
     }
+
+    /**
+     * @brief Print the Bitset as a string of '0' and '1' characters.
+     */
+    void print() const
+    {
+        string s = "";
+        for (bool bit : bits)
+        {
+            s += (bit ? '1' : '0');
+        }
+        cout << s << endl;
+    }
+
+    string toString() const
+    {
+        string s = "";
+        for (bool bit : bits)
+        {
+            s += (bit ? '1' : '0');
+        }
+        return s;
+    }
 };
+
+namespace std
+{
+    template <>
+    struct hash<Bitset>
+    {
+        size_t operator()(const Bitset &bitset) const noexcept
+        {
+            size_t seed = bitset.bits.size();
+
+            for (bool bit : bitset.bits)
+            {
+                seed ^= static_cast<size_t>(bit) + 0x9e3779b97f4a7c15ULL + (seed << 6) + (seed >> 2);
+            }
+
+            return seed;
+        }
+    };
+
+}
 
 class BitsetTest
 {
@@ -275,12 +320,115 @@ private:
         assert(b == Bitset("010101"));
         b.flipRangeClamp(0, 6);
         assert(b == Bitset("101010"));
-        b.flipRangeClamp(-1, 7); 
+        b.flipRangeClamp(-1, 7);
         assert(b == Bitset("010101"));
     }
 };
 
+vector<string> reconstructPath(
+    unordered_map<Bitset, Bitset> &visited,
+    const string &initialSequence,
+    const string &targetSequence)
+{
+    vector<string> path;
+    Bitset current(targetSequence);
+    path.push_back(format("Achieve target: {}", targetSequence));
+
+    while (current.toString() != initialSequence)
+    {
+        Bitset nxt = visited[current];
+        pair<int, int> flippedRange = {-1, -1};
+
+        for (int i = 0; i < current.bits.size(); ++i)
+        {
+            if (current.bits[i] == nxt.bits[i])
+            {
+                continue;
+            }
+            flippedRange.first = i;
+            break;
+        }
+
+        for (int i = current.bits.size() - 1; i >= 0; --i)
+        {
+            if (current.bits[i] == nxt.bits[i])
+            {
+                continue;
+            }
+            flippedRange.second = i;
+            break;
+        }
+
+        path.push_back(
+            (flippedRange.first == flippedRange.second)
+                ? format("Flip bit at index {}: {}", flippedRange.first, current.toString())
+                : format("Flip bits index from {} to {}: {}", flippedRange.first, flippedRange.second, current.toString()));
+
+        current = nxt;
+    }
+    path.push_back(format("Start from: {}", initialSequence));
+    reverse(path.begin(), path.end());
+    return path;
+}
+
+int bfs(string initialSequence, string targetSequence)
+{
+    if (initialSequence.size() != targetSequence.size())
+    {
+        cerr << "Error: Initial and target sequences must be of the same length." << endl;
+        return -1;
+    }
+
+    Bitset initialBitset(initialSequence);
+    Bitset targetBitset(targetSequence);
+    unordered_map<Bitset, Bitset> visited;
+    struct State
+    {
+        Bitset bitset;
+        int stepsCount;
+    };
+    queue<State> q;
+
+    q.push({initialBitset, 0});
+
+    while (q.size() > 0)
+    {
+        auto [currentBitset, stepsCount] = q.front();
+        q.pop();
+
+        if (currentBitset == targetBitset)
+        {
+            vector<string> path = reconstructPath(visited, initialSequence, targetSequence);
+            for (const auto &step : path)
+            {
+                cout << step << endl;
+            }
+            return stepsCount;
+        }
+
+        for (int i = 0; i < currentBitset.bits.size(); ++i)
+        {
+            for (int j = i + 1; j <= currentBitset.bits.size(); ++j)
+            {
+                Bitset newBitset = currentBitset;
+                newBitset.flipRangeClamp(i, j);
+
+                if (visited.count(newBitset) > 0)
+                {
+                    continue;
+                }
+
+                visited[newBitset] = currentBitset;
+                q.push({newBitset, stepsCount + 1});
+            }
+        }
+    }
+
+    return -1;
+}
+
 int main()
 {
-    BitsetTest::runTests();
+    //   BitsetTest::runTests();
+    cout << bfs("01101", "00000") << endl;
 }
