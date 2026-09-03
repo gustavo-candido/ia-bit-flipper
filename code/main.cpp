@@ -45,15 +45,6 @@ public:
         return bits == other.bits;
     }
 
-    /**
-     * @brief Check if an index is within the boundaries of the Bitset.
-     *
-     * @param index The index to check.
-     */
-    bool isOnBitsetBoundaries(int index)
-    {
-        return (index >= 0 && index < bits.size());
-    }
 
     /**
      * @brief Flip bits in a range [max(0, begin), min(_size, end)) (true becomes false, false becomes true).
@@ -127,8 +118,6 @@ class BitsetTest
 public:
     static void runTests()
     {
-        testBoundaries();
-        cout << "✅ Boundaries tests passed." << endl;
         testEquality();
         cout << "✅ Equality tests passed" << endl;
         testFlip();
@@ -143,15 +132,6 @@ private:
         Bitset b3("1010");
         assert(b1 == b2);
         assert(!(b1 == b3));
-    }
-
-    static void testBoundaries()
-    {
-        Bitset b("00000");
-        assert(b.isOnBitsetBoundaries(0));
-        assert(b.isOnBitsetBoundaries(4));
-        assert(!b.isOnBitsetBoundaries(-1));
-        assert(!b.isOnBitsetBoundaries(5));
     }
 
     static void testFlip()
