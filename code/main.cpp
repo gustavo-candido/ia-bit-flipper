@@ -45,7 +45,6 @@ public:
         return bits == other.bits;
     }
 
-
     /**
      * @brief Flip bits in a range [max(0, begin), min(_size, end)) (true becomes false, false becomes true).
      *
