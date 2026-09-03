@@ -12,6 +12,12 @@ public:
      */
     vector<bool> bits;
 
+    /**
+     * @brief The size of the Bitset.
+     * 
+     */
+    int L;
+
     Bitset() = default;
 
     /**
@@ -19,14 +25,14 @@ public:
      *
      * @param size The size of the Bitset.
      */
-    Bitset(int size) : bits(size) {}
+    Bitset(int size) : bits(size), L(size) {}
 
     /**
      * @brief Construct a Bitset from a string of '0' and '1' characters.
      *
      * @param s The string representing the Bitset.
      */
-    Bitset(string s) : bits(s.size())
+    Bitset(string s) : bits(s.size()), L(s.size())
     {
         for (int i = 0; i < s.size(); ++i)
         {
@@ -60,7 +66,7 @@ public:
         }
 
         begin = max(0, begin);
-        end = min(static_cast<int>(bits.size()), end);
+        end = min(static_cast<int>(L), end);
 
         for (int i = begin; i < end; ++i)
         {
@@ -99,7 +105,7 @@ namespace std
     {
         size_t operator()(const Bitset &bitset) const noexcept
         {
-            size_t seed = bitset.bits.size();
+            size_t seed = bitset.L;
 
             for (bool bit : bitset.bits)
             {
@@ -157,7 +163,7 @@ vector<string> reconstructPath(
         Bitset nxt = visited[current];
         pair<int, int> flippedRange = {-1, -1};
 
-        for (int i = 0; i < current.bits.size(); ++i)
+        for (int i = 0; i < current.L; ++i)
         {
             if (current.bits[i] == nxt.bits[i])
             {
@@ -167,7 +173,7 @@ vector<string> reconstructPath(
             break;
         }
 
-        for (int i = current.bits.size() - 1; i >= 0; --i)
+        for (int i = current.L - 1; i >= 0; --i)
         {
             if (current.bits[i] == nxt.bits[i])
             {
@@ -248,9 +254,9 @@ SearchMetrics bfs(string initialSequence, string targetSequence)
                 .solutionPath = path};
         }
 
-        for (int i = 0; i < currentBitset.bits.size(); ++i)
+        for (int i = 0; i < currentBitset.L; ++i)
         {
-            for (int j = i + 1; j <= currentBitset.bits.size(); ++j)
+            for (int j = i + 1; j <= currentBitset.L; ++j)
             {
                 Bitset newBitset = currentBitset;
                 newBitset.flipRangeClamp(i, j);
@@ -278,7 +284,7 @@ bool isCloserToTarget(const Bitset &candidateA, const Bitset &candidateB, const 
     int distanceA = 0;
     int distanceB = 0;
 
-    for (int i = 0; i < candidateA.bits.size(); ++i)
+    for (int i = 0; i < candidateA.L; ++i)
     {
         if (candidateA.bits[i] != target.bits[i])
         {
@@ -344,9 +350,10 @@ SearchMetrics greedySearch(string initialSequence, string targetSequence)
             continue;
         }
 
-        for (int i = 0; i < currentBitset.bits.size(); ++i)
+        for (int i = 0; i < currentBitset.L; ++i)
         {
-            for (int j = i + 1; j <= currentBitset.bits.size(); ++j)
+            cout << "Exploring bit index: " << i << endl;
+            for (int j = i + 1; j <= currentBitset.L; ++j)
             {
                 Bitset newBitset = currentBitset;
                 newBitset.flipRangeClamp(i, j);
