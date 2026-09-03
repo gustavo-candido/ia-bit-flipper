@@ -293,7 +293,7 @@ bool isCloserToTarget(const Bitset &candidateA, const Bitset &candidateB, const 
     return distanceA >= distanceB;
 }
 
-SearchMetrics aStar(string initialSequence, string targetSequence)
+SearchMetrics greedySearch(string initialSequence, string targetSequence)
 {
     if (initialSequence.size() != targetSequence.size())
     {
@@ -392,8 +392,8 @@ int main()
 
     cout << endl;
 
-    SearchMetrics aStarMetrics = aStar(initialSequence, targetSequence);
-    cout << "A* Metrics:" << endl;
-    aStarMetrics.print();
+    SearchMetrics greedySearchMetrics = greedySearch(initialSequence, targetSequence);
+    cout << "Greedy Metrics:" << endl;
+    greedySearchMetrics.print();
 }
 
