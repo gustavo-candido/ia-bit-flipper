@@ -2,6 +2,94 @@
 #include <cassert>
 using namespace std;
 
+class XorHash
+{
+public:
+    /**
+     * @brief Vector of unique hash seeds.
+     */
+    vector<unsigned long long> HashUniqueSeeds;
+
+    /**
+     * @brief Table for i^j hash memoization.
+     */
+    vector<vector<unsigned long long>> XorHashTable;
+
+    /**
+     * @brief Hash table to map the XOR hash value to the corresponding indexes (i, j).
+     */
+    unordered_map<unsigned long long, pair<int, int>> XorHashTableToIndexes;
+
+    /**
+     * @brief The size of the Bitset.
+     */
+    int L;
+
+    XorHash(int size) : L(size)
+    {
+        generateRandomHashUniqueSeeds();
+    }
+
+    /**
+     * @brief The size of the Bitset.
+     */
+    void generateRandomHashUniqueSeeds()
+    {
+        mt19937_64 rng(static_cast<unsigned long long>(chrono::steady_clock::now().time_since_epoch().count()));
+        uniform_int_distribution<unsigned long long> dist(
+            numeric_limits<unsigned long long>::min(),
+            numeric_limits<unsigned long long>::max());
+
+        unordered_set<unsigned long long> uniqueSeeds;
+
+        while (uniqueSeeds.size() < static_cast<size_t>(L))
+        {
+            unsigned long long seed = dist(rng);
+            uniqueSeeds.insert(seed);
+        }
+
+        HashUniqueSeeds.assign(uniqueSeeds.begin(), uniqueSeeds.end()); 
+
+        generateXorHashTable();
+    }
+
+    /**
+     * @brief Generate the XOR hash table for all pairs (i, j).
+     */
+    void generateXorHashTable()
+    {
+        XorHashTable.resize(L, vector<unsigned long long>(L, 0));
+
+        for (int i = 0; i < L; ++i)
+        {
+            for (int j = 0; j < L; ++j)
+            {
+                XorHashTable[i][j] = HashUniqueSeeds[i] ^ HashUniqueSeeds[j];
+                XorHashTableToIndexes[XorHashTable[i][j]] = {i, j};
+            }
+        }
+    }
+
+    /**
+     * @brief Compute the hash value for a given bitset string.
+     *
+     * @param bitsetString The string representation of the bitset.
+     * @return The computed hash value.
+     */
+    unsigned long long hash (string bitsetString)
+    {
+        unsigned long long hashValue = 0;
+        for (int i = 0; i < L; ++i)
+        {
+            if (bitsetString[i] == '1')
+            {
+                hashValue ^= HashUniqueSeeds[i];
+            }
+        }
+        return hashValue;
+    }
+};
+
 class Bitset
 {
 public:
@@ -14,7 +102,7 @@ public:
 
     /**
      * @brief The size of the Bitset.
-     * 
+     *
      */
     int L;
 
@@ -25,7 +113,9 @@ public:
      *
      * @param size The size of the Bitset.
      */
-    Bitset(int size) : bits(size), L(size) {}
+    Bitset(int size) : bits(size), L(size)
+    {
+    }
 
     /**
      * @brief Construct a Bitset from a string of '0' and '1' characters.
@@ -397,10 +487,14 @@ int main()
     // cout << "BFS Metrics:" << endl;
     // bfsMetrics.print();
 
-    cout << endl;
+    // cout << endl;
+
+    printf("Generated hash unique seeds: \n");
+    XorHash xorHash(initialSequence.size());
+
+    printf("finished: \n");
 
     SearchMetrics greedySearchMetrics = greedySearch(initialSequence, targetSequence);
     cout << "Greedy Metrics:" << endl;
     greedySearchMetrics.print();
 }
-
