@@ -5,21 +5,20 @@ using namespace std;
 class XorHash
 {
 public:
-    using hashType = uint64_t;
     /**
      * @brief Vector of unique hash seeds.
      */
-    vector<hashType> HashUniqueSeeds;
+    vector<unsigned long long> HashUniqueSeeds;
 
     /**
      * @brief Table for i^j hash memoization.
      */
-    vector<vector<hashType>> XorHashTable;
+    vector<vector<unsigned long long>> XorHashTable;
 
     /**
      * @brief Hash table to map the XOR hash value to the corresponding indexes (i, j).
      */
-    unordered_map<hashType, pair<int, int>> XorHashTableToIndexes;
+    unordered_map<unsigned long long, pair<int, int>> XorHashTableToIndexes;
 
     /**
      * @brief The size of the Bitset.
@@ -36,20 +35,20 @@ public:
      */
     void generateRandomHashUniqueSeeds()
     {
-        mt19937_64 rng(static_cast<hashType>(chrono::steady_clock::now().time_since_epoch().count()));
-        uniform_int_distribution<hashType> dist(
-            numeric_limits<hashType>::min(),
-            numeric_limits<hashType>::max());
+        mt19937_64 rng(static_cast<unsigned long long>(chrono::steady_clock::now().time_since_epoch().count()));
+        uniform_int_distribution<unsigned long long> dist(
+            numeric_limits<unsigned long long>::min(),
+            numeric_limits<unsigned long long>::max());
 
-        unordered_set<hashType> uniqueSeeds;
+        unordered_set<unsigned long long> uniqueSeeds;
 
         while (uniqueSeeds.size() < static_cast<size_t>(L))
         {
-            hashType seed = dist(rng);
+            unsigned long long seed = dist(rng);
             uniqueSeeds.insert(seed);
         }
 
-        HashUniqueSeeds.assign(uniqueSeeds.begin(), uniqueSeeds.end());
+        HashUniqueSeeds.assign(uniqueSeeds.begin(), uniqueSeeds.end()); 
 
         generateXorHashTable();
     }
@@ -59,7 +58,7 @@ public:
      */
     void generateXorHashTable()
     {
-        XorHashTable.resize(L, vector<hashType>(L, 0));
+        XorHashTable.resize(L, vector<unsigned long long>(L, 0));
 
         for (int i = 0; i < L; ++i)
         {
@@ -77,9 +76,9 @@ public:
      * @param bitsetString The string representation of the bitset.
      * @return The computed hash value.
      */
-    hashType hash(string bitsetString)
+    unsigned long long hash (string bitsetString)
     {
-        hashType hashValue = 0;
+        unsigned long long hashValue = 0;
         for (int i = 0; i < L; ++i)
         {
             if (bitsetString[i] == '1')
@@ -188,6 +187,26 @@ public:
         return s;
     }
 };
+
+namespace std
+{
+    template <>
+    struct hash<Bitset>
+    {
+        size_t operator()(const Bitset &bitset) const noexcept
+        {
+            size_t seed = bitset.L;
+
+            for (bool bit : bitset.bits)
+            {
+                seed ^= static_cast<size_t>(bit) + 0x9e3779b97f4a7c15ULL + (seed << 6) + (seed >> 2);
+            }
+
+            return seed;
+        }
+    };
+
+}
 
 class BitsetTest
 {
@@ -382,73 +401,61 @@ SearchMetrics greedySearch(string initialSequence, string targetSequence)
             .solutionPath = {}};
     }
 
+    Bitset initialBitset(initialSequence);
     Bitset targetBitset(targetSequence);
-    XorHash bitsetHasher(initialSequence.size());
-    unordered_map<XorHash::hashType, int> minSteps;
-    unordered_map<XorHash::hashType, XorHash::hashType> parent;
-    unordered_map<XorHash::hashType, Bitset> unhashedExploredStates;
+    unordered_map<Bitset, Bitset> parent;
     struct State
     {
-        XorHash::hashType hash;
+        Bitset bitset;
         int stepsCount;
     };
+    unordered_map<Bitset, int> minSteps;
 
     auto cmp = [&](const State &a, const State &b)
     {
-        auto aBitset = unhashedExploredStates[a.hash];
-        auto bBitset = unhashedExploredStates[b.hash];
-        return isCloserToTarget(aBitset, bBitset, targetBitset);
+        return isCloserToTarget(a.bitset, b.bitset, targetBitset);
     };
 
-    priority_queue<
-        State,
-        vector<State>,
-        decltype(cmp)>
-        pq(cmp);
+    priority_queue<State, vector<State>, decltype(cmp)> pq(cmp);
 
-    auto initialHash = bitsetHasher.hash(initialSequence);
-    auto targetHash = bitsetHasher.hash(targetSequence);
+    pq.push({initialBitset, 0});
 
-    unhashedExploredStates[initialHash] = Bitset(initialSequence);
-
-    pq.push({initialHash, 0});
-
-    while (pq.size() > 0) 
+    while (pq.size() > 0)
     {
-        auto [currentHash, stepsCount] = pq.top();
+        cout << "States explored: " << minSteps.size() << endl;
+        auto [currentBitset, stepsCount] = pq.top();
         pq.pop();
 
-        if (currentHash == targetHash)
+        if (currentBitset == targetBitset)
         {
-            //vector<string> path = reconstructPath(parent, initialSequence, targetSequence);
+            vector<string> path = reconstructPath(parent, initialSequence, targetSequence);
             return SearchMetrics{
                 .isSolutionFound = true,
                 .solutionCost = stepsCount,
                 .numberOfStatesExplored = (int)minSteps.size(),
-                .solutionPath = {}};
+                .solutionPath = path};
         }
-
-        if (minSteps.count(currentHash) > 0 && minSteps[currentHash] <= stepsCount)
+        if (minSteps.count(currentBitset) > 0 && minSteps[currentBitset] < stepsCount)
         {
             continue;
         }
-        
-        Bitset currentBitset;
-        
-        if (currentHash == initialHash) {
-            currentBitset = Bitset(initialSequence);
-        }
-        else {
-            XorHash::hashType parentHash = parent[currentHash];
-            Bitset parentBiset = unhashedExploredStates[parentHash];
-            
-        }        
 
-        for (int i = 0; i < targetBitset.L; ++i)
+        for (int i = 0; i < currentBitset.L; ++i)
         {
-            for (int j = i; j < targetBitset.L; ++j)
+            cout << "Exploring bit index: " << i << endl;
+            for (int j = i + 1; j <= currentBitset.L; ++j)
             {
+                Bitset newBitset = currentBitset;
+                newBitset.flipRangeClamp(i, j);
 
+                if (minSteps.count(newBitset) > 0 && minSteps[newBitset] <= stepsCount + 1)
+                {
+                    continue;
+                }
+
+                parent[newBitset] = currentBitset;
+                minSteps[newBitset] = stepsCount + 1;
+                pq.push({newBitset, stepsCount + 1});
             }
         }
     }
@@ -456,7 +463,7 @@ SearchMetrics greedySearch(string initialSequence, string targetSequence)
     return SearchMetrics{
         .isSolutionFound = false,
         .solutionCost = -1,
-        .numberOfStatesExplored = (int)unhashedExploredStates.size(),
+        .numberOfStatesExplored = (int)minSteps.size(),
         .solutionPath = {}};
 }
 
