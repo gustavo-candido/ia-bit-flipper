@@ -1,3 +1,6 @@
+from __future__ import annotations
+from jsonschema import Draft202012Validator
+from pathlib import Path
 import argparse
 import json
 import os
@@ -6,9 +9,6 @@ import subprocess
 import sys
 import time
 import psutil
-from __future__ import annotations
-from jsonschema import validate
-from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNCONFIG = ROOT / "runConfig.json"
@@ -17,13 +17,15 @@ DEFAULT_OUTPUT = ROOT / "data" / "results.jsonl"
 schema_configuracao = {
     "type": "object",
      "properties": {
-        "engine": {"type": "string", "enum": ["bfs", "greedy"]}
+        "engine": {"type": "string", "enum": ["bfs", "greedy"]},
+        "initialSequence": {"type": "string"},
+        "targetSequence": {"type": "string"}
      },
-    "required": ["engine"], 
+    "required": ["engine", "initialSequence", "targetSequence"], 
     "additionalProperties": False
 }
 
-
+schema_validator = Draft202012Validator(schema_configuracao)
 
 def sample_process(proc: psutil.Process) -> dict | None:
     try:
@@ -40,12 +42,12 @@ def sample_process(proc: psutil.Process) -> dict | None:
         return None
 
 
-def run_once(engine: Path, n: int, timeout: float,
+def run_once(engine: Path, args: dict, timeout: float,
              sample_interval: float) -> dict:
     started_at = time.perf_counter()
 
     process = subprocess.Popen(
-        [str(engine), str(n)],
+        [str(engine), f"engine={args["engine"]}", f"initialSequence={args["initialSequence"]}", f"targetSequence={args["targetSequence"]}"],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -88,8 +90,8 @@ def run_once(engine: Path, n: int, timeout: float,
     return {
         "timestamp_unix": time.time(),
         "engine": str(engine),
-        "algorithm": "factorial_recursive",
-        "input_n": n,
+        "algorithm": args["engine"],
+        "args": args,
         "status": status,
         "exit_code": process.returncode,
         "wall_time_ms": (finished_at - started_at) * 1000,
@@ -106,7 +108,7 @@ def run_once(engine: Path, n: int, timeout: float,
 def default_engine() -> Path:
     return  ROOT / "build" / "main.exe"
 
-def parse_args():
+def parse_args() -> dict:
     with open(RUNCONFIG, "r") as file:
         data = json.load(file)
     return data
@@ -114,13 +116,12 @@ def parse_args():
 
 def main() -> int:
     args = parse_args()
+    validSchema = schema_validator.is_valid(args)
 
-    # print("Args")
-    # print(str(args))
-    print(validate(instance=args, schema=schema_configuracao))
+    print(str(args))
+    print(f"validade: {validSchema}")
 
-
-    print(run_once(default_engine(), -1, 10, 2))
+    print(run_once(engine=default_engine(), args=args, timeout=30, sample_interval=2))
 
     # args.output.parent.mkdir(parents=True, exist_ok=True)
 
