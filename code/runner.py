@@ -116,28 +116,64 @@ def parseArgs(argsPath:str = RUNCONFIG) -> dict:
         data = json.load(file)
     return data
 
-def triggerCase() -> int:
-    args = parseArgs()
+def triggerCase(args: dict = parseArgs()) -> dict:
     validSchema = schema_validator.is_valid(args)
 
     print(str(args))
     print(f"validade: {validSchema}")
 
-    print(createEngineProcess(engine=defaultEngine(), args=args, timeout=60, sample_interval=1))
+    result = createEngineProcess(engine=defaultEngine(), args=args, timeout=20, sample_interval=1)
+    print(result)
 
-    args = parseArgs()
-    validSchema = schema_validator.is_valid(args)
+    return result
 
-    print(str(args))
-    print(f"validade: {validSchema}")
+    
+def triggerAllCases() -> int:
+    subjectsDir = ROOT / "subjects"
 
-    print(createEngineProcess(engine=defaultEngine(), args=args, timeout=60, sample_interval=1))
+    subjectFiles = sorted(
+        subjectsDir.glob("sequenceTest*.json"),
+        key=lambda f: int(f.stem.replace("sequenceTest", ""))
+    )
 
+    if not subjectFiles:
+        print("No subject files found.")
+        return 1
 
+    failedCases = 0
+
+    print(f"Found {len(subjectFiles)} test cases.\n")
+    for strategy in ["greedy", "bfs"]:
+        for index, subjectFile in enumerate(subjectFiles, start=1):
+            print(f"========== Test {index}/{len(subjectFiles)}: {subjectFile.name} ==========")
+
+            try:
+                with subjectFile.open("r", encoding="utf-8") as file:
+                    args = json.load(file)
+
+                args["engine"] = strategy
+
+                result = triggerCase(args=args)
+
+                if result is None or result is False:
+                    failedCases += 1
+
+            except Exception as e:
+                print(f"Error executing {subjectFile.name}: {e}")
+                failedCases += 1
+
+            print()
+
+    print("========== TEST SUMMARY ==========")
+    print(f"Total tests: {len(subjectFiles)}")
+    print(f"Failed tests: {failedCases}")
+    print(f"Successful tests: {len(subjectFiles) - failedCases}")
+
+    return 1 if failedCases > 0 else 0
 
 
 def main() -> int:
-    triggerCase()
+    triggerAllCases()
 
     # args.output.parent.mkdir(parents=True, exist_ok=True)
 
