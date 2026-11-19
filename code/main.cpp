@@ -190,8 +190,10 @@ vector<string> reconstructPath(
 
         current = nxt;
     }
+    
     path.push_back(format("Start from: {}", initialSequence));
     reverse(path.begin(), path.end());
+
     return path;
 }
 

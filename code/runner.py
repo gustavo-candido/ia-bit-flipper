@@ -27,7 +27,7 @@ schema_configuracao = {
 
 schema_validator = Draft202012Validator(schema_configuracao)
 
-def sample_process(proc: psutil.Process) -> dict | None:
+def sampleProcess(proc: psutil.Process) -> dict | None:
     try:
         memory = proc.memory_info()
         cpu_times = proc.cpu_times()
@@ -42,8 +42,12 @@ def sample_process(proc: psutil.Process) -> dict | None:
         return None
 
 
-def run_once(engine: Path, args: dict, timeout: float,
-             sample_interval: float) -> dict:
+def createEngineProcess(
+        engine: Path, 
+        args: dict, 
+        timeout: float,
+        sample_interval: float
+    ) -> dict:
     started_at = time.perf_counter()
 
     process = subprocess.Popen(
@@ -65,7 +69,7 @@ def run_once(engine: Path, args: dict, timeout: float,
 
     try:
         while process.poll() is None:
-            sample = sample_process(proc)
+            sample = sampleProcess(proc)
             if sample:
                 samples.append(sample)
                 peak_rss = max(peak_rss, sample["rss_bytes"] or 0)
@@ -100,35 +104,47 @@ def run_once(engine: Path, args: dict, timeout: float,
         "avg_cpu_percent": (
             statistics.fmean(cpu_samples) if cpu_samples else None
         ),
-        "last_num_threads": samples[-1]["num_threads"] if samples else None,
         "stdout": stdout.strip(),
         "stderr": stderr.strip(),
     }
 
-def default_engine() -> Path:
+def defaultEngine() -> Path:
     return  ROOT / "build" / "main.exe"
 
-def parse_args() -> dict:
-    with open(RUNCONFIG, "r") as file:
+def parseArgs(argsPath:str = RUNCONFIG) -> dict:
+    with open(argsPath, "r") as file:
         data = json.load(file)
     return data
 
-
-def main() -> int:
-    args = parse_args()
+def triggerCase() -> int:
+    args = parseArgs()
     validSchema = schema_validator.is_valid(args)
 
     print(str(args))
     print(f"validade: {validSchema}")
 
-    print(run_once(engine=default_engine(), args=args, timeout=30, sample_interval=2))
+    print(createEngineProcess(engine=defaultEngine(), args=args, timeout=60, sample_interval=1))
+
+    args = parseArgs()
+    validSchema = schema_validator.is_valid(args)
+
+    print(str(args))
+    print(f"validade: {validSchema}")
+
+    print(createEngineProcess(engine=defaultEngine(), args=args, timeout=60, sample_interval=1))
+
+
+
+
+def main() -> int:
+    triggerCase()
 
     # args.output.parent.mkdir(parents=True, exist_ok=True)
 
     # with args.output.open("w", encoding="utf-8") as output:
     #     for n in range(args.start, args.end + 1, args.step):
     #         for repetition in range(args.repetitions):
-    #             result = run_once(
+    #             result = createEngineProcess(
     #                 args.engine, n, args.timeout, args.sample_interval
     #             )
     #             result["repetition"] = repetition + 1
