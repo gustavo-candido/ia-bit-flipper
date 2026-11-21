@@ -1,12 +1,10 @@
 from __future__ import annotations
 from jsonschema import Draft202012Validator
 from pathlib import Path
-import argparse
 import json
 import os
 import statistics
 import subprocess
-import sys
 import time
 import psutil
 
@@ -116,16 +114,38 @@ def parseArgs(argsPath:str = RUNCONFIG) -> dict:
         data = json.load(file)
     return data
 
-def triggerCase(args: dict = parseArgs()) -> dict:
-    validSchema = schema_validator.is_valid(args)
-
+def triggerCase(subjectFileName: str, args: dict = parseArgs()) -> dict:
+    # validSchema = schema_validator.is_valid(args)
     print(str(args))
-    print(f"validade: {validSchema}")
 
     result = createEngineProcess(engine=defaultEngine(), args=args, timeout=20, sample_interval=1)
-    print(result)
+   
+    engineOutput = json.loads(result['stdout']) if result['stdout'] else {}
 
-    return result
+    metrics = {
+        'subject':  subjectFileName,
+        'timestamp_unix': result['timestamp_unix'],
+        'algorithm': result['algorithm'], 
+        'status': result['status'],
+        'sequenceLength' : len(args['initialSequence']),
+        'isSolutionFound': engineOutput['isSolutionFound'],
+        'solutionCost': engineOutput['solutionCost'],
+        'numberOfStatesExplored': engineOutput['numberOfStatesExplored'],
+        'time'
+        'wall_time_ms': result['wall_time_ms'], 
+        'peak_rss_bytes': result['peak_rss_bytes'], 
+        'peak_vms_bytes': result['peak_vms_bytes'], 
+    }
+
+    return metrics
+
+def generateOutputFile(metrics: dict) -> Path: 
+    filename = ROOT / "output" / (metrics['subject'].split('.')[0] + f"_{metrics['algorithm']}_output.json")
+
+    with filename.open("w", encoding="utf-8") as file:
+            json.dump(metrics, file, indent=4)
+
+    return filename
 
     
 def triggerAllCases() -> int:
@@ -145,7 +165,7 @@ def triggerAllCases() -> int:
     print(f"Found {len(subjectFiles)} test cases.\n")
     for strategy in ["greedy", "bfs"]:
         for index, subjectFile in enumerate(subjectFiles, start=1):
-            print(f"========== Test {index}/{len(subjectFiles)}: {subjectFile.name} ==========")
+            print(f"========== Test {index}/{len(subjectFiles)} ({strategy}): {subjectFile.name} ==========")
 
             try:
                 with subjectFile.open("r", encoding="utf-8") as file:
@@ -153,9 +173,11 @@ def triggerAllCases() -> int:
 
                 args["engine"] = strategy
 
-                result = triggerCase(args=args)
+                result = triggerCase(subjectFile.name, args=args)
+                print(generateOutputFile(result))
+                print(result)
 
-                if result is None or result is False:
+                if (result is None or result is False) and result.get("status") != "completed":
                     failedCases += 1
 
             except Exception as e:
@@ -165,37 +187,15 @@ def triggerAllCases() -> int:
             print()
 
     print("========== TEST SUMMARY ==========")
-    print(f"Total tests: {len(subjectFiles)}")
+    print(f"Total tests: {2*len(subjectFiles)}")
     print(f"Failed tests: {failedCases}")
-    print(f"Successful tests: {len(subjectFiles) - failedCases}")
+    print(f"Successful tests: {2*len(subjectFiles) - failedCases}")
 
     return 1 if failedCases > 0 else 0
 
 
 def main() -> int:
     triggerAllCases()
-
-    # args.output.parent.mkdir(parents=True, exist_ok=True)
-
-    # with args.output.open("w", encoding="utf-8") as output:
-    #     for n in range(args.start, args.end + 1, args.step):
-    #         for repetition in range(args.repetitions):
-    #             result = createEngineProcess(
-    #                 args.engine, n, args.timeout, args.sample_interval
-    #             )
-    #             result["repetition"] = repetition + 1
-
-    #             output.write(json.dumps(result) + "\n")
-    #             output.flush()
-
-    #             print(
-    #                 f"n={n:>3} run={repetition + 1} "
-    #                 f"status={result['status']:<9} "
-    #                 f"time={result['wall_time_ms']:.3f} ms "
-    #                 f"peak_rss={result['peak_rss_bytes'] / 1024**2:.2f} MB"
-    #             )
-
-    # print(f"\nResults written to {args.output}")
     return 0
 
 
