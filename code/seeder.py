@@ -1,3 +1,20 @@
+# Description:
+#   Helper script to generate test subjects (binary sequence pairs) for the
+#   main algorithm. Generated subjects are stored as JSON files in the subjects/
+#   directory. If the 'subjects' folder is empty, this script can be run first
+#   to populate it.
+# Run:
+#   Simply execute the script. You will be prompted to provide the required
+#   parameters.
+# Parameter descriptions:
+#   Nº of subjects to create - Number of test subjects to generate.
+#   Seed strategy            - Sequence generation strategy:
+#   0: random - Generates two random binary sequences.
+#   1: worse  - Generates an all-zero initial sequence
+#   and an alternating target sequence (101010...).
+#   Minimum length           - Minimum sequence length.
+#   Maximum length           - Maximum sequence length.
+
 from pathlib import Path
 import re
 import json

@@ -1,3 +1,14 @@
+# Description:
+# This script is designed to execute the C++ engine for the Bit Flipper
+# ('build/main.exe'). If the 'build' folder is empty, refer to the
+# 'main.cpp' file for compilation instructions before running this script.
+# It is also recommended to run 'seeder.py' if no test subjects are
+# available in the 'subjects' folder.
+# Run:
+# Execute the script to process all test subjects available in the
+# 'subjects' folder. Each subject will be executed twice, once for
+# each search strategy (BFS and Greedy).
+
 from __future__ import annotations
 from jsonschema import Draft202012Validator
 from pathlib import Path
