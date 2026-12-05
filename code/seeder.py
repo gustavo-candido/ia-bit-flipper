@@ -87,7 +87,7 @@ def main() -> int:
             strategy = "worse"
 
     minLength = int(input("Minimum length: "))
-    maxLength = int(input("Maximum lenght: "))
+    maxLength = int(input("Maximum length: "))
 
     for _ in range(n):
         generateSample(
