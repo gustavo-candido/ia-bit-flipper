@@ -20,11 +20,14 @@ import statistics
 import subprocess
 import time
 import psutil
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNCONFIG = ROOT / "runConfig.json"
 DEFAULT_OUTPUT = ROOT / "data" / "results.jsonl"
 DEFAULT_ENGINE = ROOT / "build" / "main.exe"
+DEFAULT_TIMEOUT_SEC = 30
+DEFAULT_SAMPLE_INTERVAL_SEC = 0.02
 
 schema_configuracao = {
     "type": "object",
@@ -55,53 +58,66 @@ def sampleProcess(proc: psutil.Process) -> dict | None:
 
 
 def createEngineProcess(
-        engine: Path, 
-        args: dict, 
+        engine: Path,
+        args: dict,
         timeout: float,
-        sample_interval: float
+        sample_interval_sec: float
     ) -> dict:
-    started_at = time.perf_counter()
+    with tempfile.TemporaryFile("w+", encoding="utf-8") as stdout_file, \
+         tempfile.TemporaryFile("w+", encoding="utf-8") as stderr_file:
 
-    process = subprocess.Popen(
-        [str(engine), f"engine={args["engine"]}", f"initialSequence={args["initialSequence"]}", f"targetSequence={args["targetSequence"]}"],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        env=os.environ.copy(),
-    )
+        started_at = time.perf_counter()
 
-    proc = psutil.Process(process.pid)
-    proc.cpu_percent(None)
+        process = subprocess.Popen(
+            [
+                str(engine),
+                f"engine={args['engine']}",
+                f"initialSequence={args['initialSequence']}",
+                f"targetSequence={args['targetSequence']}",
+            ],
+            stdout=stdout_file,
+            stderr=stderr_file,
+            text=True,
+            env=os.environ.copy(),
+        )
 
-    samples: list[dict] = []
-    cpu_samples: list[float] = []
-    peak_rss = 0
-    peak_vms = 0
-    status = "completed"
+        proc = psutil.Process(process.pid)
 
-    try:
-        while process.poll() is None:
+        last_sample: dict | None = None
+        peak_rss = 0
+        peak_vms = 0
+        status = "completed"
+
+        while True:
             sample = sampleProcess(proc)
             if sample:
-                samples.append(sample)
+                last_sample = sample
                 peak_rss = max(peak_rss, sample["rss_bytes"] or 0)
                 peak_vms = max(peak_vms, sample["vms_bytes"] or 0)
 
             try:
-                cpu_samples.append(proc.cpu_percent(None))
-            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                process.wait(timeout=sample_interval_sec)
+                break
+            except subprocess.TimeoutExpired:
                 pass
 
             if time.perf_counter() - started_at > timeout:
                 process.kill()
+                process.wait()
                 status = "timeout"
                 break
 
-            time.sleep(sample_interval)
-    finally:
-        stdout, stderr = process.communicate()
+        finished_at = time.perf_counter()
 
-    finished_at = time.perf_counter()
+        stdout_file.seek(0)
+        stderr_file.seek(0)
+        stdout = stdout_file.read()
+        stderr = stderr_file.read()
+
+    cpu_seconds = (
+        last_sample["cpu_user_seconds"] + last_sample["cpu_system_seconds"]
+        if last_sample else None
+    )
 
     return {
         "timestamp_unix": time.time(),
@@ -113,9 +129,7 @@ def createEngineProcess(
         "wall_time_ms": (finished_at - started_at) * 1000,
         "peak_rss_bytes": peak_rss,
         "peak_vms_bytes": peak_vms,
-        "avg_cpu_percent": (
-            statistics.fmean(cpu_samples) if cpu_samples else None
-        ),
+        "cpu_seconds": cpu_seconds,
         "stdout": stdout.strip(),
         "stderr": stderr.strip(),
     }
@@ -129,7 +143,7 @@ def triggerCase(subjectFileName: str, args: dict = parseArgs()) -> dict:
     # validSchema = schema_validator.is_valid(args)
     print(str(args))
 
-    result = createEngineProcess(engine=DEFAULT_ENGINE, args=args, timeout=30, sample_interval=1)
+    result = createEngineProcess(engine=DEFAULT_ENGINE, args=args, timeout=DEFAULT_TIMEOUT_SEC, sample_interval_sec=DEFAULT_SAMPLE_INTERVAL_SEC)
 
     defaultEngineFailedReport = {
         'isSolutionFound': "No",

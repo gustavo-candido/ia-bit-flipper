@@ -1,13 +1,13 @@
 {
     "subject": "sequenceTest2.json",
-    "timestamp_unix": 1796505936.1374266,
+    "timestamp_unix": 1796515096.7160776,
     "algorithm": "bfs",
     "status": "timeout",
     "sequenceLength": 100,
     "isSolutionFound": "No",
     "solutionCost": -1,
     "numberOfStatesExplored": -1,
-    "timewall_time_ms": 7009.693123000034,
-    "peak_rss_bytes": 126656512,
-    "peak_vms_bytes": 130056192
+    "timewall_time_ms": 30040.86929300047,
+    "peak_rss_bytes": 452423680,
+    "peak_vms_bytes": 456814592
 }
