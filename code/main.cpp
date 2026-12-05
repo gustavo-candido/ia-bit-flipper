@@ -4,7 +4,7 @@
 //
 // COMPILATION:
 // From the project root directory ('/'), execute:
-// g++ code/main.cpp -o build/main.exe
+// g++ -std=c++20 code/main.cpp -o build/main.exe
 //
 // STANDALONE EXECUTION:
 // The application is primarily designed to be executed through the runner.py
@@ -26,33 +26,14 @@ using namespace std;
 class Bitset
 {
 public:
-    /**
-     * @brief A simple implementation of a Bitset using a vector of bools.
-     *
-     * @param size The size of the Bitset.
-     */
     vector<bool> bits;
 
-    /**
-     * @brief The size of the Bitset.
-     *
-     */
     int L;
 
     Bitset() = default;
 
-    /**
-     * @brief Construct a Bitset with a specified size.
-     *
-     * @param size The size of the Bitset.
-     */
     Bitset(int size) : bits(size), L(size) {}
 
-    /**
-     * @brief Construct a Bitset from a string of '0' and '1' characters.
-     *
-     * @param s The string representing the Bitset.
-     */
     Bitset(string s) : bits(s.size()), L(s.size())
     {
         for (int i = 0; i < s.size(); ++i)
@@ -61,23 +42,11 @@ public:
         }
     }
 
-    /**
-     * @brief Check if two Bitsets are equal.
-     *
-     * @param other The other Bitset to compare with.
-     * @return true if the Bitsets are equal, false otherwise.
-     */
     bool operator==(const Bitset &other) const
     {
         return bits == other.bits;
     }
 
-    /**
-     * @brief Flip bits in a range [max(0, begin), min(_size, end)) (true becomes false, false becomes true).
-     *
-     * @param begin The starting index of the range.
-     * @param end The ending index of the range.
-     */
     void flipRangeClamp(int begin, int end)
     {
         if (end < begin)
@@ -95,9 +64,6 @@ public:
         }
     }
 
-    /**
-     * @brief Print the Bitset as a string of '0' and '1' characters.
-     */
     void print() const
     {
         string s = "";
