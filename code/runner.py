@@ -129,7 +129,7 @@ def triggerCase(subjectFileName: str, args: dict = parseArgs()) -> dict:
     # validSchema = schema_validator.is_valid(args)
     print(str(args))
 
-    result = createEngineProcess(engine=DEFAULT_ENGINE, args=args, timeout=7, sample_interval=1)
+    result = createEngineProcess(engine=DEFAULT_ENGINE, args=args, timeout=30, sample_interval=1)
 
     defaultEngineFailedReport = {
         'isSolutionFound': "No",
