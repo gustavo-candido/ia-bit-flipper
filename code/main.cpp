@@ -4,9 +4,9 @@
 // Two classic search strategies are available: BFS (optimal) and Greedy.
 //
 // COMPILATION (requires C++20 because of <format> and designated initializers,
-// so g++ >= 13 is needed; -O2 is recommended for meaningful time measurements):
+// g++ compile version 16.2.1):
 // From the project root directory ('/'), execute:
-// g++ -std=c++20 -O2 code/main.cpp -o build/main.exe
+// g++ -std=c++20 code/main.cpp -o build/main.exe
 //
 // STANDALONE EXECUTION:
 // The application is primarily designed to be executed through the runner.py
@@ -89,24 +89,7 @@ public:
     }
 
     /**
-     * @brief Flip a single bit (operation of type "i" of the project: cost 1).
-     *
-     * @param index The index of the bit to flip.
-     */
-    void flipBit(int index)
-    {
-        if (index < 0 || index >= L)
-        {
-            cerr << format("Bitset::Error::flipBit: Index ({}) is out of range [0, {})", index, L) << endl;
-            return;
-        }
-
-        bits[index] = !bits[index];
-    }
-
-    /**
      * @brief Flip bits in a range [max(0, begin), min(_size, end)) (true becomes false, false becomes true).
-     *        Operation of type "ii" of the project: n consecutive bits, cost 1.
      *
      * @param begin The starting index of the range.
      * @param end The ending index of the range.
@@ -141,14 +124,6 @@ public:
             differences += (bits[i] != other.bits[i]);
         }
         return differences;
-    }
-
-    /**
-     * @brief Print the Bitset as a string of '0' and '1' characters.
-     */
-    void print() const
-    {
-        cout << toString() << endl;
     }
 
     string toString() const
@@ -191,10 +166,6 @@ struct FlipRange
     int begin;
     int end;
 };
-
-// Largest L for which the intermediate states are printed in solutionPath
-// (for longer sequences only the operations are printed to keep the output small).
-const int PATH_STATE_MAX_LENGTH = 64;
 
 // Largest L handled by the compact BFS (2^L states are stored in a flat array).
 const int BFS_COMPACT_MAX_LENGTH = 26;
@@ -273,7 +244,6 @@ vector<string> buildPath(
 {
     vector<string> path;
     Bitset current(initialSequence);
-    bool printStates = current.L <= PATH_STATE_MAX_LENGTH;
 
     path.push_back(format("Start from: {}", initialSequence));
 
@@ -285,7 +255,7 @@ vector<string> buildPath(
                                  ? format("Flip bit at index {}", move.begin)
                                  : format("Flip bits index from {} to {}", move.begin, move.end - 1);
 
-        path.push_back(printStates ? description + ": " + current.toString() : description);
+        path.push_back(description + ": " + current.toString());
     }
 
     path.push_back(format("Achieve target: {}", targetSequence));
@@ -745,7 +715,6 @@ private:
         assert(b == Bitset("101010"));
         b.flipRangeClamp(-1, 7);
         assert(b == Bitset("010101"));
-        b.flipBit(0);
         assert(b == Bitset("110101"));
         assert(b.countDifferences(Bitset("010101")) == 1);
     }
