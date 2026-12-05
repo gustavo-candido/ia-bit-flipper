@@ -9,6 +9,8 @@
 # 'subjects' folder. Each subject will be executed twice, once for
 # each search strategy (BFS and Greedy).
 
+# TODO: python3 -m venv .venv
+
 from __future__ import annotations
 from jsonschema import Draft202012Validator
 from pathlib import Path
@@ -22,6 +24,7 @@ import psutil
 ROOT = Path(__file__).resolve().parents[1]
 RUNCONFIG = ROOT / "runConfig.json"
 DEFAULT_OUTPUT = ROOT / "data" / "results.jsonl"
+DEFAULT_ENGINE = ROOT / "build" / "main.exe"
 
 schema_configuracao = {
     "type": "object",
@@ -117,9 +120,6 @@ def createEngineProcess(
         "stderr": stderr.strip(),
     }
 
-def defaultEngine() -> Path:
-    return  ROOT / "build" / "main.exe"
-
 def parseArgs(argsPath:str = RUNCONFIG) -> dict:
     with open(argsPath, "r") as file:
         data = json.load(file)
@@ -129,9 +129,15 @@ def triggerCase(subjectFileName: str, args: dict = parseArgs()) -> dict:
     # validSchema = schema_validator.is_valid(args)
     print(str(args))
 
-    result = createEngineProcess(engine=defaultEngine(), args=args, timeout=20, sample_interval=1)
+    result = createEngineProcess(engine=DEFAULT_ENGINE, args=args, timeout=7, sample_interval=1)
+
+    defaultEngineFailedReport = {
+        'isSolutionFound': "No",
+        'solutionCost': -1,
+        'numberOfStatesExplored': -1,
+    }
    
-    engineOutput = json.loads(result['stdout']) if result['stdout'] else {}
+    engineOutput = json.loads(result['stdout']) if result['stdout'] else defaultEngineFailedReport
 
     metrics = {
         'subject':  subjectFileName,
@@ -188,7 +194,7 @@ def triggerAllCases() -> int:
                 print(generateOutputFile(result))
                 print(result)
 
-                if (result is None or result is False) and result.get("status") != "completed":
+                if (result is None or result is False) or result.get("status") != "completed":
                     failedCases += 1
 
             except Exception as e:

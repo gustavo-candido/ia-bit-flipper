@@ -1,13 +1,13 @@
 {
     "subject": "sequenceTest1.json",
-    "timestamp_unix": 1795374871.6936474,
+    "timestamp_unix": 1796505923.123641,
     "algorithm": "greedy",
     "status": "completed",
     "sequenceLength": 7,
     "isSolutionFound": "Yes",
     "solutionCost": 2,
     "numberOfStatesExplored": 44,
-    "timewall_time_ms": 1023.6888899962651,
-    "peak_rss_bytes": 8192,
-    "peak_vms_bytes": 262144
+    "timewall_time_ms": 1000.7058429982862,
+    "peak_rss_bytes": 389120,
+    "peak_vms_bytes": 3530752
 }
