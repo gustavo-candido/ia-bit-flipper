@@ -229,8 +229,12 @@ SearchMetrics bfs(string initialSequence, string targetSequence)
 
     q.push({initialBitset, 0});
 
+    ofstream logFile("logs/bfs_log.txt");
+
     while (q.size() > 0)
     {
+        logFile << visited.size() << endl;
+
         auto [currentBitset, stepsCount] = q.front();
         q.pop();
 
@@ -261,6 +265,9 @@ SearchMetrics bfs(string initialSequence, string targetSequence)
             }
         }
     }
+
+    logFile << visited.size() << endl;
+
 
     return SearchMetrics{
         .isSolutionFound = false,
@@ -313,8 +320,11 @@ SearchMetrics greedySearch(string initialSequence, string targetSequence)
 
     State currentState = State(initialBitset, 0);
 
+    ofstream logFile("logs/greedy_log.txt");
+
     while (currentState.bitset != targetBitset)
     {
+        logFile << minSteps.size() << endl;
         auto [currentBitset, stepsCount] = currentState;
 
         for (int i = 0; i < currentBitset.L; ++i)
@@ -339,6 +349,8 @@ SearchMetrics greedySearch(string initialSequence, string targetSequence)
             }
         }
     }
+
+    logFile << minSteps.size() << endl;
 
     bool solutionFound = currentState.bitset == targetBitset;
     vector<string> path = solutionFound ? reconstructPath(parent, initialSequence, targetSequence) : vector<string>();

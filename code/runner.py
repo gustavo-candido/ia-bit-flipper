@@ -87,9 +87,21 @@ def createEngineProcess(
         peak_rss = 0
         peak_vms = 0
         status = "completed"
+        number_states_explored = 0
 
         while True:
             sample = sampleProcess(proc)
+
+            log_file_path = ROOT / "logs" / f"{args['engine']}_log.txt"
+
+            if log_file_path.exists():
+                with log_file_path.open("r", encoding="utf-8") as log_file:
+                    lines = log_file.readlines()
+                    if lines:
+                        try:
+                            number_states_explored = int(lines[-1].strip())
+                        except ValueError:
+                            number_states_explored = -1
             if sample:
                 last_sample = sample
                 peak_rss = max(peak_rss, sample["rss_bytes"] or 0)
@@ -125,6 +137,7 @@ def createEngineProcess(
         "algorithm": args["engine"],
         "args": args,
         "status": status,
+        "number_states_explored": number_states_explored,
         "exit_code": process.returncode,
         "wall_time_ms": (finished_at - started_at) * 1000,
         "peak_rss_bytes": peak_rss,
@@ -161,8 +174,7 @@ def triggerCase(subjectFileName: str, args: dict = parseArgs()) -> dict:
         'sequenceLength' : len(args['initialSequence']),
         'isSolutionFound': engineOutput['isSolutionFound'],
         'solutionCost': engineOutput['solutionCost'],
-        'numberOfStatesExplored': engineOutput['numberOfStatesExplored'],
-        'time'
+        'numberOfStatesExplored': result['number_states_explored'],
         'wall_time_ms': result['wall_time_ms'], 
         'peak_rss_bytes': result['peak_rss_bytes'], 
         'peak_vms_bytes': result['peak_vms_bytes'], 
