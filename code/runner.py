@@ -389,7 +389,7 @@ def main() -> int:
     parser.add_argument("--algorithms", nargs="+", choices=["bfs", "greedy"], default=["greedy", "bfs"])
     parser.add_argument("--config", type=Path, default=None)
     parser.add_argument("--experiment", action="store_true")
-    parser.add_argument("--pairs", type=int, default=10)
+    parser.add_argument("--pairs", type=int, default=5)
     parser.add_argument("--lengths", type=str, default=None)
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--rebuild", action="store_true")

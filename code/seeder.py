@@ -10,7 +10,7 @@
 #   (2) Experiment: generate N random pairs for every length L of
 #   a list, used to build the performance study of the project (item II-E):
 #   `python code/seeder.py --experiment --pairs 10 --lengths 2,4,8,16,32`
-#   Without --lengths the lengths are 2, 4, 6, ..., 24, 32, 64, ..., 4096.
+#   Without --lengths the lengths are 2, 4, 6, 8, ..., 100
 # Parameter descriptions:
 #   Nº of subjects to create - Number of test subjects to generate.
 #   Seed strategy            - Sequence generation strategy:
@@ -35,7 +35,7 @@ import random
 ROOT = Path(__file__).resolve().parents[1]
 SUBJECTS_DIR = ROOT / "subjects"
 EXPERIMENT_SUBJECTS_DIR = SUBJECTS_DIR / "experiment"
-DEFAULT_LENGTHS = list(range(2, 25, 2)) + [2 ** k for k in range(5, 13)]
+DEFAULT_LENGTHS = list(range(2, 101, 2))
 
 def createRandomSequence(length: int) -> str:
     return ''.join(random.choices('01', k=length))
@@ -106,7 +106,7 @@ def generateSample(
 
 def generateExperiment(
         lengths: list[int] = DEFAULT_LENGTHS,
-        pairsPerLength: int = 10,
+        pairsPerLength: int = 5,
         strategy: str = "random",
         subjectsDir: Path = EXPERIMENT_SUBJECTS_DIR,
         seed: int | None = None
