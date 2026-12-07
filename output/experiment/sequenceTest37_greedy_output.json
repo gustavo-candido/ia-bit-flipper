@@ -1,0 +1,19 @@
+{
+    "subject": "sequenceTest37.json",
+    "timestamp_unix": 1796609974.4730628,
+    "algorithm": "greedy",
+    "status": "completed",
+    "sequenceLength": 8,
+    "isSolutionFound": "Yes",
+    "terminationReason": "completed",
+    "solutionCost": 2,
+    "referenceOptimalCost": 2,
+    "numberOfStatesExplored": 72,
+    "numberOfExpansions": null,
+    "search_time_ms": null,
+    "wall_time_ms": 2.9953360000263274,
+    "peak_rss_bytes": 270336,
+    "peak_vms_bytes": 536576,
+    "cpu_seconds": 0.0,
+    "solutionPath": "Start from: 01001000; Flip bits index from 6 to 7: 01001011; Flip bit at index 2: 01101011; Achieve target: 01101011; "
+}

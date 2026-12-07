@@ -1,4 +1,4 @@
 {
-    "initialSequence": "0000",
-    "targetSequence": "1010"
+    "initialSequence": "00001001000011001100111",
+    "targetSequence": "00000000000000000000000"
 }
