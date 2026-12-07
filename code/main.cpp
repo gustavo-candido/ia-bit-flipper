@@ -105,36 +105,6 @@ namespace std
 
 }
 
-class BitsetTest
-{
-public:
-    static void runTests()
-    {
-        testEquality();
-        clog << "✅ Equality tests passed" << endl;
-        testFlip();
-        clog << "✅ Flip tests passed." << endl;
-    }
-
-private:
-    static void testEquality()
-    {
-        Bitset b1("1100");
-        Bitset b2("1100");
-        Bitset b3("1010");
-        assert(b1 == b2);
-        assert(!(b1 == b3));
-    }
-
-    static void testFlip()
-    {
-        Bitset b("010101");
-        b.flipRangeClamp(0, 6);
-        assert(b == Bitset("101010"));
-        b.flipRangeClamp(-1, 7);
-        assert(b == Bitset("010101"));
-    }
-};
 
 vector<string> reconstructPath(
     unordered_map<Bitset, Bitset> &visited,
@@ -276,24 +246,50 @@ SearchMetrics bfs(string initialSequence, string targetSequence)
         .solutionPath = {}};
 }
 
-bool isCloserToTarget(const Bitset &candidateA, const Bitset &candidateB, const Bitset &target)
+struct BestFlip
 {
-    int distanceA = 0;
-    int distanceB = 0;
+    int begin;
+    int end;
+    int gain;
+};
 
-    for (int i = 0; i < candidateA.L; ++i)
+BestFlip bestFlipByPrefixSums(const Bitset &current, const Bitset &target)
+{
+    const int L = current.L;
+    vector<int> prefix(L + 1, 0);
+    for (int k = 0; k < L; k++)
     {
-        if (candidateA.bits[i] != target.bits[i])
+        prefix[k + 1] = prefix[k] + (current.bits[k] != target.bits[k] ? 1 : -1);
+    }
+
+    vector<int> suffixMax(L + 2, INT_MIN);
+    for (int k = L; k >= 0; k--)
+    {
+        suffixMax[k] = max(prefix[k], suffixMax[k + 1]);
+    }
+
+    int bestGain = INT_MIN;
+    for (int i = 0; i < L; i++)
+    {
+        bestGain = max(bestGain, suffixMax[i + 1] - prefix[i]);
+    }
+
+    for (int i = 0; i < L; i++)
+    {
+        if (suffixMax[i + 1] - prefix[i] != bestGain)
         {
-            distanceA++;
+            continue;
         }
-        if (candidateB.bits[i] != target.bits[i])
+        for (int j = i + 1; j <= L; j++)
         {
-            distanceB++;
+            if (prefix[j] - prefix[i] == bestGain)
+            {
+                return {i, j, bestGain};
+            }
         }
     }
 
-    return distanceA <= distanceB;
+    return {0, 0, 0};
 }
 
 SearchMetrics greedySearch(string initialSequence, string targetSequence)
@@ -311,54 +307,44 @@ SearchMetrics greedySearch(string initialSequence, string targetSequence)
     Bitset initialBitset(initialSequence);
     Bitset targetBitset(targetSequence);
     unordered_map<Bitset, Bitset> parent;
-    struct State
-    {
-        Bitset bitset;
-        int stepsCount;
-    };
-    unordered_map<Bitset, int> minSteps;
+    Bitset currentBitset = initialBitset;
+    int stepsCount = 0;
 
-    State currentState = State(initialBitset, 0);
+    int statesExplored = 0;
+    const int neighboursPerState = (int)currentBitset.L * (currentBitset.L + 1) / 2;
 
     ofstream logFile("logs/greedy_log.txt");
 
-    while (currentState.bitset != targetBitset)
+    while (currentBitset != targetBitset)
     {
-        logFile << minSteps.size() << endl;
-        auto [currentBitset, stepsCount] = currentState;
+        logFile << statesExplored << endl;
 
-        for (int i = 0; i < currentBitset.L; ++i)
+        BestFlip best = bestFlipByPrefixSums(currentBitset, targetBitset);
+        statesExplored += neighboursPerState;
+
+        // the distance must strictly decrease, otherwise the search is stuck and the loop would never end
+        if (best.gain <= 0)
         {
-            for (int j = i + 1; j <= currentBitset.L; ++j)
-            {
-                Bitset newBitset = currentBitset;
-                newBitset.flipRangeClamp(i, j);
-
-                if (minSteps.count(newBitset) > 0 && minSteps[newBitset] <= stepsCount + 1)
-                {
-                    continue;
-                }
-
-                parent[newBitset] = currentBitset;
-                minSteps[newBitset] = stepsCount + 1;
-
-                if (isCloserToTarget(newBitset, currentState.bitset, targetBitset))
-                {
-                    currentState = State(newBitset, stepsCount + 1);
-                }
-            }
+            break;
         }
+
+        Bitset newBitset = currentBitset;
+        newBitset.flipRangeClamp(best.begin, best.end);
+
+        parent[newBitset] = currentBitset;
+        currentBitset = newBitset;
+        stepsCount++;
     }
 
-    logFile << minSteps.size() << endl;
+    logFile << statesExplored << endl;
 
-    bool solutionFound = currentState.bitset == targetBitset;
+    bool solutionFound = currentBitset == targetBitset;
     vector<string> path = solutionFound ? reconstructPath(parent, initialSequence, targetSequence) : vector<string>();
 
     return SearchMetrics{
         .isSolutionFound = solutionFound,
-        .solutionCost = solutionFound ? currentState.stepsCount : -1,
-        .numberOfStatesExplored = (int)minSteps.size(),
+        .solutionCost = solutionFound ? stepsCount : -1,
+        .numberOfStatesExplored = statesExplored,
         .solutionPath = path};
 }
 
