@@ -105,7 +105,6 @@ namespace std
 
 }
 
-
 vector<string> reconstructPath(
     unordered_map<Bitset, Bitset> &visited,
     const string &initialSequence,
@@ -246,50 +245,24 @@ SearchMetrics bfs(string initialSequence, string targetSequence)
         .solutionPath = {}};
 }
 
-struct BestFlip
+bool isCloserToTarget(const Bitset &candidateA, const Bitset &candidateB, const Bitset &target)
 {
-    int begin;
-    int end;
-    int gain;
-};
+    int distanceA = 0;
+    int distanceB = 0;
 
-BestFlip bestFlipByPrefixSums(const Bitset &current, const Bitset &target)
-{
-    const int L = current.L;
-    vector<int> prefix(L + 1, 0);
-    for (int k = 0; k < L; k++)
+    for (int i = 0; i < candidateA.L; ++i)
     {
-        prefix[k + 1] = prefix[k] + (current.bits[k] != target.bits[k] ? 1 : -1);
-    }
-
-    vector<int> suffixMax(L + 2, INT_MIN);
-    for (int k = L; k >= 0; k--)
-    {
-        suffixMax[k] = max(prefix[k], suffixMax[k + 1]);
-    }
-
-    int bestGain = INT_MIN;
-    for (int i = 0; i < L; i++)
-    {
-        bestGain = max(bestGain, suffixMax[i + 1] - prefix[i]);
-    }
-
-    for (int i = 0; i < L; i++)
-    {
-        if (suffixMax[i + 1] - prefix[i] != bestGain)
+        if (candidateA.bits[i] != target.bits[i])
         {
-            continue;
+            distanceA++;
         }
-        for (int j = i + 1; j <= L; j++)
+        if (candidateB.bits[i] != target.bits[i])
         {
-            if (prefix[j] - prefix[i] == bestGain)
-            {
-                return {i, j, bestGain};
-            }
+            distanceB++;
         }
     }
 
-    return {0, 0, 0};
+    return distanceA <= distanceB;
 }
 
 SearchMetrics greedySearch(string initialSequence, string targetSequence)
@@ -307,44 +280,54 @@ SearchMetrics greedySearch(string initialSequence, string targetSequence)
     Bitset initialBitset(initialSequence);
     Bitset targetBitset(targetSequence);
     unordered_map<Bitset, Bitset> parent;
-    Bitset currentBitset = initialBitset;
-    int stepsCount = 0;
+    struct State
+    {
+        Bitset bitset;
+        int stepsCount;
+    };
+    unordered_map<Bitset, int> minSteps;
 
-    int statesExplored = 0;
-    const int neighboursPerState = (int)currentBitset.L * (currentBitset.L + 1) / 2;
+    State currentState = State(initialBitset, 0);
 
     ofstream logFile("logs/greedy_log.txt");
 
-    while (currentBitset != targetBitset)
+    while (currentState.bitset != targetBitset)
     {
-        logFile << statesExplored << endl;
+        logFile << minSteps.size() << endl;
+        auto [currentBitset, stepsCount] = currentState;
 
-        BestFlip best = bestFlipByPrefixSums(currentBitset, targetBitset);
-        statesExplored += neighboursPerState;
-
-        // the distance must strictly decrease, otherwise the search is stuck and the loop would never end
-        if (best.gain <= 0)
+        for (int i = 0; i < currentBitset.L; ++i)
         {
-            break;
+            for (int j = i + 1; j <= currentBitset.L; ++j)
+            {
+                Bitset newBitset = currentBitset;
+                newBitset.flipRangeClamp(i, j);
+
+                if (minSteps.count(newBitset) > 0 && minSteps[newBitset] <= stepsCount + 1)
+                {
+                    continue;
+                }
+
+                parent[newBitset] = currentBitset;
+                minSteps[newBitset] = stepsCount + 1;
+
+                if (isCloserToTarget(newBitset, currentState.bitset, targetBitset))
+                {
+                    currentState = State(newBitset, stepsCount + 1);
+                }
+            }
         }
-
-        Bitset newBitset = currentBitset;
-        newBitset.flipRangeClamp(best.begin, best.end);
-
-        parent[newBitset] = currentBitset;
-        currentBitset = newBitset;
-        stepsCount++;
     }
 
-    logFile << statesExplored << endl;
+    logFile << minSteps.size() << endl;
 
-    bool solutionFound = currentBitset == targetBitset;
+    bool solutionFound = currentState.bitset == targetBitset;
     vector<string> path = solutionFound ? reconstructPath(parent, initialSequence, targetSequence) : vector<string>();
 
     return SearchMetrics{
         .isSolutionFound = solutionFound,
-        .solutionCost = solutionFound ? stepsCount : -1,
-        .numberOfStatesExplored = statesExplored,
+        .solutionCost = solutionFound ? currentState.stepsCount : -1,
+        .numberOfStatesExplored = (int)minSteps.size(),
         .solutionPath = path};
 }
 
