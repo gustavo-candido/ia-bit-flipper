@@ -366,8 +366,6 @@ pair<string, string> parseArgs(string arg)
 
 int main(int argc, char *argv[])
 {
-    BitsetTest::runTests();
-
     map<string, string> args;
 
     for (int i = 1; i < argc; i++)
