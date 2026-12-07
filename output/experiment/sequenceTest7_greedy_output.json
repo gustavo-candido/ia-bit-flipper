@@ -1,6 +1,6 @@
 {
     "subject": "sequenceTest7.json",
-    "timestamp_unix": 1796656228.386297,
+    "timestamp_unix": 1796656389.0029764,
     "algorithm": "greedy",
     "status": "completed",
     "sequenceLength": 4,
@@ -11,8 +11,8 @@
     "numberOfStatesExplored": 10,
     "numberOfExpansions": null,
     "search_time_ms": null,
-    "wall_time_ms": 16.97090099332854,
-    "peak_rss_bytes": 3903488,
+    "wall_time_ms": 13.857600002666004,
+    "peak_rss_bytes": 4280320,
     "peak_vms_bytes": 7507968,
     "cpu_seconds": 0.0,
     "solutionPath": "Start from: 1111; Flip bit at index 2: 1101; Achieve target: 1101; "

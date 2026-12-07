@@ -1,0 +1,19 @@
+{
+    "subject": "sequenceTest94.json",
+    "timestamp_unix": 1796656969.2847297,
+    "algorithm": "bfs",
+    "status": "skipped",
+    "sequenceLength": 38,
+    "isSolutionFound": "No",
+    "terminationReason": "skippedAfterFailuresAtSmallerLength",
+    "solutionCost": null,
+    "referenceOptimalCost": null,
+    "numberOfStatesExplored": null,
+    "numberOfExpansions": null,
+    "search_time_ms": null,
+    "wall_time_ms": null,
+    "peak_rss_bytes": null,
+    "peak_vms_bytes": null,
+    "cpu_seconds": null,
+    "solutionPath": []
+}

@@ -1,6 +1,6 @@
 {
     "subject": "sequenceTest65.json",
-    "timestamp_unix": 1796656231.2839708,
+    "timestamp_unix": 1796656391.3657856,
     "algorithm": "greedy",
     "status": "completed",
     "sequenceLength": 26,
@@ -11,9 +11,9 @@
     "numberOfStatesExplored": 2446,
     "numberOfExpansions": null,
     "search_time_ms": null,
-    "wall_time_ms": 76.57390499662142,
-    "peak_rss_bytes": 4964352,
-    "peak_vms_bytes": 8282112,
-    "cpu_seconds": 0.05,
+    "wall_time_ms": 71.3292019936489,
+    "peak_rss_bytes": 5070848,
+    "peak_vms_bytes": 8323072,
+    "cpu_seconds": 0.04,
     "solutionPath": "Start from: 00010011001011110010000011; Flip bit at index 25: 00010011001011110010000010; Flip bit at index 23: 00010011001011110010000110; Flip bit at index 21: 00010011001011110010010110; Flip bit at index 17: 00010011001011110110010110; Flip bit at index 13: 00010011001010110110010110; Flip bit at index 5: 00010111001010110110010110; Flip bit at index 2: 00110111001010110110010110; Flip bit at index 0: 10110111001010110110010110; Achieve target: 10110111001010110110010110; "
 }

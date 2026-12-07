@@ -1,0 +1,19 @@
+{
+    "subject": "sequenceTest33.json",
+    "timestamp_unix": 1796656727.5458155,
+    "algorithm": "bfs",
+    "status": "completed",
+    "sequenceLength": 14,
+    "isSolutionFound": "Yes",
+    "terminationReason": "completed",
+    "solutionCost": 3,
+    "referenceOptimalCost": 3,
+    "numberOfStatesExplored": 9613,
+    "numberOfExpansions": null,
+    "search_time_ms": null,
+    "wall_time_ms": 2501.8465250032023,
+    "peak_rss_bytes": 6656000,
+    "peak_vms_bytes": 9879552,
+    "cpu_seconds": 1.1300000000000001,
+    "solutionPath": "Start from: 11110001110111; Flip bits index from 0 to 3: 00000001110111; Flip bit at index 5: 00000101110111; Flip bits index from 7 to 12: 00000100001001; Achieve target: 00000100001001; "
+}

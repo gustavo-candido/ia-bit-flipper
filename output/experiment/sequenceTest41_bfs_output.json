@@ -1,0 +1,19 @@
+{
+    "subject": "sequenceTest41.json",
+    "timestamp_unix": 1796656848.7313282,
+    "algorithm": "bfs",
+    "status": "timeout",
+    "sequenceLength": 18,
+    "isSolutionFound": "No",
+    "terminationReason": "timeout",
+    "solutionCost": null,
+    "referenceOptimalCost": 5,
+    "numberOfStatesExplored": 95649,
+    "numberOfExpansions": null,
+    "search_time_ms": null,
+    "wall_time_ms": 30026.007237000158,
+    "peak_rss_bytes": 28692480,
+    "peak_vms_bytes": 32227328,
+    "cpu_seconds": 17.56,
+    "solutionPath": []
+}
